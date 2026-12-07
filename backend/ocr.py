@@ -3,9 +3,9 @@ import cv2
 import pytesseract
 
 #THIS takes and standardizes hte pics by making them same width or height and grayscaling.
-def preprocess(image_path):
+def preprocess(img):
     if img is None:
-        raise FileNotFoundError(f"Could not read image: {image_path}")
+        raise FileNotFoundError(f"Could not read image: {img}")
 
     h, w = img.shape[:2]
     if max(h, w) < 1500:
@@ -27,8 +27,6 @@ def run_ocr(images):
                 img,
                 config=f"--oem 3 --psm {psm}"
             )
-            print(f"\n--- PSM {psm} ---")
-            print(text)
 
             for line in text.splitlines():
                 clean = line.strip()

@@ -10,8 +10,7 @@ FINAL PROJECT
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 import numpy as np
-import cv2
-import pytesseract #ORC utilized for image->text conversion.
+import cv2  #ORC utilized for image->text conversion.
 
 #NOTE: This is a local file, to install, use installer from Tesseract OCR found on Github
 #SOURCE: https://github.com/UB-Mannheim/tesseract/wiki

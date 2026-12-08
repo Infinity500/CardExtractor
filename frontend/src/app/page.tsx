@@ -1,19 +1,32 @@
-
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 
 type ScanResult = {
   fields: Record<string, unknown>;
+  raw_text?: string;
+  preprocessed_image?: string;
 };
 
 export default function Home() {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [results, setResults] = useState<Record<string, unknown> | null>(null);
+  const [rawText, setRawText] = useState<string | null>(null);
+  const [preprocessedImage, setPreprocessedImage] = useState<string | null>(
+    null
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    return () => {
+      if (preview) {
+        URL.revokeObjectURL(preview);
+      }
+    };
+  }, [preview]);
 
   function handleFile(selected: File | undefined) {
     if (!selected) return;
@@ -28,9 +41,15 @@ export default function Home() {
       return;
     }
 
+    if (preview) {
+      URL.revokeObjectURL(preview);
+    }
+
     setFile(selected);
     setPreview(URL.createObjectURL(selected));
     setResults(null);
+    setRawText(null);
+    setPreprocessedImage(null);
     setError("");
   }
 
@@ -40,6 +59,8 @@ export default function Home() {
     setLoading(true);
     setError("");
     setResults(null);
+    setRawText(null);
+    setPreprocessedImage(null);
 
     try {
       const formData = new FormData();
@@ -55,12 +76,18 @@ export default function Home() {
       });
 
       if (!response.ok) {
-        const message = await response.text();
-        throw new Error(message || "Scanning failed.");
+        let message = "Scanning failed.";
+        try {
+          const body = await response.json();
+          message = body.detail ?? message;
+        } catch {}
+        throw new Error(message);
       }
 
       const data: ScanResult = await response.json();
-      setResults(data.fields);
+      setResults(data.fields ?? {});
+      setRawText(data.raw_text ?? null);
+      setPreprocessedImage(data.preprocessed_image ?? null);
     } catch (err) {
       setError(
         err instanceof Error
@@ -106,7 +133,7 @@ export default function Home() {
           </h1>
 
           <p className="mx-auto mt-6 max-w-xl text-gray-400">
-            Upload a gift card image and let Unipay's OCR system
+            Upload a gift card image and let Unipay&apos;s OCR system
             automatically identify its information.
           </p>
         </div>
@@ -146,9 +173,7 @@ export default function Home() {
           </label>
 
           {file && (
-            <p className="mt-3 text-sm text-gray-400">
-              Selected: {file.name}
-            </p>
+            <p className="mt-3 text-sm text-gray-400">Selected: {file.name}</p>
           )}
 
           <button
@@ -167,8 +192,8 @@ export default function Home() {
         </div>
 
         {results && (
-          <div className="mx-auto mt-8 max-w-2xl rounded-2xl border border-white/10 bg-[#111827] p-6 sm:p-9">
-            <div className="mb-6">
+          <div className="mx-auto mt-8 max-w-2xl space-y-8 rounded-2xl border border-white/10 bg-[#111827] p-6 sm:p-9">
+            <div>
               <p className="text-sm font-semibold uppercase tracking-wider text-green-400">
                 Scan complete
               </p>
@@ -194,6 +219,33 @@ export default function Home() {
                     </span>
                   </div>
                 ))}
+              </div>
+            )}
+
+            {preprocessedImage && (
+              <div className="border-t border-white/10 pt-6">
+                <h3 className="mb-3 text-lg font-semibold">
+                  Preprocessed image
+                </h3>
+                <div className="overflow-hidden rounded-xl border border-white/10 bg-black/40 p-3">
+                  <Image
+                    src={preprocessedImage}
+                    alt="Preprocessed gift card image"
+                    width={800}
+                    height={500}
+                    unoptimized
+                    className="max-h-72 w-full rounded-lg object-contain"
+                  />
+                </div>
+              </div>
+            )}
+
+            {rawText !== null && (
+              <div className="border-t border-white/10 pt-6">
+                <h3 className="mb-3 text-lg font-semibold">Raw OCR output</h3>
+                <pre className="max-h-64 overflow-auto rounded-xl border border-white/10 bg-[#080b12] p-4 font-mono text-xs leading-relaxed text-gray-300 whitespace-pre-wrap">
+                  {rawText || "(No raw text detected)"}
+                </pre>
               </div>
             )}
           </div>

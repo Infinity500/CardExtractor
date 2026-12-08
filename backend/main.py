@@ -17,11 +17,8 @@ import cv2  #ORC utilized for image->text conversion.
 
 
 from backend.ocr import (
-    preprocess,
-    run_ocr,
-    extract_fields,
-    luhn_val,
-    mask
+    preprocess, run_ocr, extract_fields, luhn_val, mask,
+    redact_text, image_to_data_url,
 )
 
 app = FastAPI(title="Unipay OCR API")
@@ -82,4 +79,9 @@ async def scan_gift_card(file: UploadFile = File(...)):
         fields["pin"] = "[REDACTED]"
 
     # Return extracted information.
-    return {"fields": fields}
+        # Return extracted information.
+    return {
+        "fields": fields,
+        "raw_text": redact_text(raw_text),
+        "preprocessed_image": image_to_data_url(processed),
+    }

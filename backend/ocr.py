@@ -1,6 +1,29 @@
 import re
 import cv2
 import pytesseract
+import base64
+
+CARD_RE = re.compile(r"(?<!\d)(\d[ -]?){12,18}\d(?!\d)")
+PIN_RE = re.compile(
+    r"((?:PIN|SECURITY\s*CODE|ACCESS\s*(?:CODE|NUMBER)|CVV)\W{0,3})([A-Z0-9]{3,10})",
+    re.IGNORECASE,
+)
+
+def redact_text(text):
+    """Mask card numbers and PINs in raw OCR text before sending it to the client."""
+    text = CARD_RE.sub(lambda m: mask(re.sub(r"[ -]", "", m.group(0))), text)
+    text = PIN_RE.sub(lambda m: m.group(1) + "[REDACTED]", text)
+    return text
+
+def image_to_data_url(img, max_width=1000):
+    """Encode an OpenCV image as a PNG data URL, downscaled to keep the response small."""
+    h, w = img.shape[:2]
+    if w > max_width:
+        img = cv2.resize(img, (max_width, int(h * max_width / w)), interpolation=cv2.INTER_AREA)
+    ok, buf = cv2.imencode(".png", img)
+    if not ok:
+        return None
+    return "data:image/png;base64," + base64.b64encode(buf).decode()
 
 #THIS takes and standardizes hte pics by making them same width or height and grayscaling.
 def preprocess(img):
